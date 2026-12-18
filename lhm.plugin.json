@@ -1,0 +1,723 @@
+{
+  "author": "FoxAway Ltd",
+  "authorUrl": "https://getfoxaway.com/",
+  "cloudEndpoint": "https://getfoxaway.com/mcp",
+  "description": "FoxAway finds cheap flights from cities worldwide: fares by date or month, the cheapest destinations from a city, price calendars, fares found below a route's usual level, free price alerts, and travel service links. Fares come from recent flight searches; FoxAway does not book or take payments.",
+  "homepage": "https://getfoxaway.com/developers/",
+  "identifier": "evgertner-getfoxaway-mcp",
+  "name": "FoxAway — cheap flights worldwide",
+  "prompts": [],
+  "resources": [],
+  "tags": [
+    "travel",
+    "flights",
+    "cheap flights",
+    "airfare",
+    "price alerts",
+    "flight deals"
+  ],
+  "tools": [
+    {
+      "name": "find_cheap_flights",
+      "title": "Find cheap flights",
+      "description": "Use this when the user asks for cheap flights or airfare on a route: what a flight costs, one way or round trip, on a date, in a month or in the next 90 days, within a budget, or the cheapest flight from their city («how much is a flight from London to Bangkok», «cheapest plane tickets to Tokyo in March»). Without destination: the cheapest places to fly. Flexible days of a month: price_calendar; no destination in mind: explore_destinations. Returns options with price, stops, airline, price age and a FoxAway link; exact dates match exactly, others come in nearby_dates. Prices are from recent searches, not live. If nothing fits: the closest options and what was relaxed. Flights only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Departure city: name in English or IATA code (e.g. 'London', 'Dubai', 'NYC', 'LIS').",
+            "maxLength": 60
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination city or country: name in English, IATA city code or ISO-2 country code (e.g. 'Bangkok', 'Japan', 'BKK', 'JP').",
+            "maxLength": 60
+          },
+          "depart": {
+            "type": "string",
+            "description": "Departure date YYYY-MM-DD or month YYYY-MM. Optional.",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "return_date": {
+            "type": "string",
+            "description": "Return date YYYY-MM-DD for a round trip (only with an exact depart date). Optional.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "max_price": {
+            "type": "number",
+            "description": "Budget per person, in `currency`. Optional.",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO code of max_price currency: USD, EUR, GBP, AED, TRY, CNY, THB, INR, JPY and others with a live rate. Prices are shown in this currency with USD alongside; default USD.",
+            "maxLength": 3
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9,
+            "description": "Adults (12+), default 1. Prices stay per 1 adult; the link opens the search for everyone."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "maxItems": 9,
+            "description": "Ages of children on the travel date, e.g. [7, 1]; under 2 = infant without a seat."
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "Infants under 2 without a seat (if ages are not given)."
+          },
+          "checked_baggage": {
+            "type": "boolean",
+            "description": "The user needs checked baggage. Baggage is not checked in prices; the answer says so."
+          },
+          "direct_only": {
+            "type": "boolean",
+            "description": "Only direct flights; options with unknown stops are left out."
+          },
+          "max_stops": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "At most this many stops."
+          },
+          "max_duration_hours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 72,
+            "description": "Longest acceptable outbound travel time, hours; options with unknown duration are left out."
+          },
+          "min_nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Round trip of at least N nights (when there is no exact return date)."
+          },
+          "max_nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Round trip of at most N nights."
+          },
+          "include_nearby": {
+            "type": "boolean",
+            "description": "Also check nearby departure cities on the same dates; results in from_nearby."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "How many options (default 5)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "annotations": {
+        "title": "Find cheap flights",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Looking for cheap flights…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "explore_destinations",
+      "title": "Explore cheap destinations",
+      "description": "Use this when the user has no destination yet and asks where they can fly: where to go cheaply from a city on their budget, cheapest first, by period (when), budget (max_price, currency), region, country, theme (sea, warm, weekend), mood or trip length (nights), including loose wishes: «where can I fly for under $300», «weekend getaway ideas from Berlin», «somewhere warm in February», «surprise me». A named route: find_cheap_flights; named places to compare or flexible days: price_calendar. Returns destinations with date, price, usual price, price age and a FoxAway link. One call covers the question; if nothing fits, it returns the closest options and says what was relaxed. Flights only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Departure city: name in English or IATA code (e.g. 'London', 'Dubai', 'NYC', 'LIS').",
+            "maxLength": 60
+          },
+          "when": {
+            "type": "string",
+            "description": "Period: 7d, weekend, month (next 30 days, default), half (6 months), all, or a month YYYY-MM."
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "mountains",
+              "nature",
+              "city",
+              "culture",
+              "food",
+              "romance",
+              "family",
+              "wellness",
+              "party",
+              "adventure",
+              "shopping",
+              "music",
+              "sport",
+              "ski",
+              "winter"
+            ],
+            "description": "Kind of place when the user describes a mood rather than a destination: mountains, nature, romance, food…"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "sea",
+              "warm",
+              "weekend"
+            ],
+            "description": "sea — by the sea, only where the month has beach weather (air and sea temperature, item.climate), warm — warm places, weekend — this weekend."
+          },
+          "max_price": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Budget per person in `currency`."
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "description": "ISO code of max_price currency: USD, EUR, GBP, AED, TRY, CNY, THB, INR, JPY and others with a live rate. Prices are shown in this currency with USD alongside; default USD."
+          },
+          "region": {
+            "type": "string",
+            "description": "europe, asia, schengen, middle_east, africa, latam, oceania, … Optional."
+          },
+          "country": {
+            "type": "string",
+            "description": "Only this destination country (name or ISO-2). Optional.",
+            "maxLength": 60
+          },
+          "round_trip": {
+            "type": "boolean",
+            "description": "Round trip instead of one way."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Trip length in nights (implies round trip)."
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9,
+            "description": "Adults (12+), default 1. Prices stay per 1 adult; the link opens the search for everyone."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "maxItems": 9,
+            "description": "Ages of children on the travel date, e.g. [7, 1]; under 2 = infant without a seat."
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "Infants under 2 without a seat (if ages are not given)."
+          },
+          "checked_baggage": {
+            "type": "boolean",
+            "description": "The user needs checked baggage. Baggage is not checked in prices; the answer says so."
+          },
+          "direct_only": {
+            "type": "boolean",
+            "description": "Only direct flights; options with unknown stops are left out."
+          },
+          "max_stops": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "At most this many stops."
+          },
+          "max_duration_hours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 72,
+            "description": "Longest acceptable outbound travel time, hours; options with unknown duration are left out."
+          },
+          "min_nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Round trip of at least N nights (when there is no exact return date)."
+          },
+          "max_nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Round trip of at most N nights."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "How many destinations (default 6)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "annotations": {
+        "title": "Explore cheap destinations",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Finding cheap places to fly…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "price_calendar",
+      "title": "Price calendar",
+      "description": "Use this when dates are flexible or the user wants the cheapest dates: the cheapest days of a month on one route (destination), the cheaper months, or up to 20 destinations compared side by side in one call (destinations, cities or countries): «cheapest days to fly to Bangkok in January», «is Lisbon, Rome or Athens cheaper in May», «cheapest month to fly to Japan». month defaults to the current month; trip=rt prices round trips. Returns the cheapest days with price, price age and a FoxAway link, the usual price and the cheaper months; a destination without fresh prices gets a route link. One fixed date: find_cheap_flights.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Departure city: name in English or IATA code (e.g. 'London', 'Dubai', 'NYC', 'LIS').",
+            "maxLength": 60
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination city or country: name in English, IATA city code or ISO-2 country code (e.g. 'Bangkok', 'Japan', 'BKK', 'JP').",
+            "maxLength": 60
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 20,
+            "description": "Several destinations at once (cities or countries), instead of destination."
+          },
+          "month": {
+            "type": "string",
+            "description": "Month YYYY-MM (default: current, or the next one with prices).",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "trip": {
+            "type": "string",
+            "enum": [
+              "ow",
+              "rt"
+            ],
+            "description": "ow — one way (default), rt — round trip (days of departure)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "annotations": {
+        "title": "Price calendar",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Checking the price calendar…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "deals_now",
+      "title": "Current deals",
+      "description": "Use this when the user asks for flight deals, flight sales or last-minute cheap tickets: fares found well below the route's usual level («flight deals from London this week», «any cheap flights from Dubai right now», «last-minute getaways»). With origin: deals from that city; without it: from all departure cities. Returns up to limit deals, largest discount on top, each with dates, price, usual price, discount, price age and a FoxAway link; if a city has no deals now, it says so and lists its cheapest destinations. A specific route or dates: find_cheap_flights or price_calendar.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Departure city (optional): name or IATA code.",
+            "maxLength": 60
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "How many (default 6)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Current deals",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Checking fresh deals…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "trip_brief",
+      "title": "Trip brief",
+      "description": "Use this when the user prepares a trip to a destination: best months, the usual weather of a month, daily costs (hotel, food, local transport, airport transfer), customs rules and an airline's baggage allowance («best time to visit Thailand», «how much does a day in Lisbon cost», «weather in Bangkok in January», «baggage allowance on Ryanair»). month adds the usual weather; airline adds its baggage allowance. Returns a short brief with typical values (averages of past years, not a forecast); visa rules are not covered, send the user to the official site. Bookings: travel_services; flight prices: find_cheap_flights.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "description": "Destination city or country: name in English, IATA city code or ISO-2 country code (e.g. 'Bangkok', 'Thailand', 'BKK', 'TH').",
+            "maxLength": 60
+          },
+          "month": {
+            "type": "string",
+            "description": "Travel month YYYY-MM (optional: season and usual weather of the month).",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "airline": {
+            "type": "string",
+            "description": "Airline name or IATA code (optional): its baggage allowance by fare.",
+            "maxLength": 40
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "destination"
+        ]
+      },
+      "annotations": {
+        "title": "Trip brief",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Preparing the trip brief…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "travel_services",
+      "title": "Travel services",
+      "description": "Use this when the user asks where to book something for a trip to a destination: hotels, eSIM, travel insurance, airport transfers, excursions and tours («where to book a hotel in Bangkok», «which eSIM for Thailand», «travel insurance for Japan»). kinds limits the list; without it all kinds come; dates fill the hotel search. Returns one link per service with what it is for; links lead to third-party partner services and FoxAway may earn a commission, give them as they are. FoxAway does not book or take payments. Flight prices: find_cheap_flights. Not for general shopping such as luggage or clothes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "description": "Destination city or country: name in English, IATA city code or ISO-2 country code (e.g. 'Bangkok', 'Japan', 'BKK', 'JP').",
+            "maxLength": 60
+          },
+          "origin": {
+            "type": "string",
+            "description": "Departure city (optional).",
+            "maxLength": 60
+          },
+          "depart": {
+            "type": "string",
+            "description": "Arrival date YYYY-MM-DD (optional).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "return_date": {
+            "type": "string",
+            "description": "Departure back YYYY-MM-DD (optional).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "hotel",
+                "esim",
+                "insurance",
+                "transfer",
+                "excursions",
+                "tour"
+              ]
+            },
+            "description": "Only these services (optional)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "destination"
+        ]
+      },
+      "annotations": {
+        "title": "Travel services",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Picking services for the trip…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "follow_price",
+      "title": "Track a price",
+      "description": "Use this when the user wants a price alert or fare alert: to watch a flight price or be told when it drops («alert me when the price drops», «tell me when London to Bangkok gets cheaper», «track this fare»), or is not ready to buy. Returns a link that sets a free FoxAway price alert for the route (exact dates or a whole month via depart), by email or browser notification, no account needed. Nothing is set until the user opens the link and confirms; FoxAway then writes when the fare drops. Current prices: find_cheap_flights. Flights only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Departure city: name in English or IATA code (e.g. 'London', 'Dubai', 'NYC', 'LIS').",
+            "maxLength": 60
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination city or country: name in English, IATA city code or ISO-2 country code (e.g. 'Bangkok', 'Japan', 'BKK', 'JP').",
+            "maxLength": 60
+          },
+          "depart": {
+            "type": "string",
+            "description": "Departure date YYYY-MM-DD or month YYYY-MM to track (optional).",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "return_date": {
+            "type": "string",
+            "description": "Return date YYYY-MM-DD for a round trip (optional, with an exact depart date).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "origin",
+          "destination"
+        ]
+      },
+      "annotations": {
+        "title": "Track a price",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Preparing a price alert link…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "flight_status",
+      "title": "Flight status",
+      "description": "Use this for one flight: is it delayed or cancelled, terminal, gate, check-in desks, boarding, landing, baggage belt, codeshares, connection risk («is BA117 delayed», «which terminal does my flight leave from», «will I make my connection with 50 minutes»). Number as BA117 or BA 117; no number: from, to, date. A whole airport board: airport_board. Status covers about a week ahead; not found: the answer says so. Never invent reasons. Read-only: it does not watch the flight or send alerts. Flights of some countries under sanctions are not covered.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flight": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "Flight number: airline code and number, e.g. 'BA 117', 'EK203'. Empty: search by from/to."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Departure date YYYY-MM-DD (local). Optional: the nearest flight."
+          },
+          "from": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Departure airport IATA code (LHR) or, without a number, the departure city. Optional."
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Destination city, only to find a flight without its number. Optional."
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 5,
+            "description": "Approximate departure time HH:MM, only without a number. Optional."
+          },
+          "connection_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "Connection time in minutes after this flight lands. Optional."
+          },
+          "connection_flight": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "The next flight number for a connection check. Optional."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Flight status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Checking the flight…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    },
+    {
+      "name": "airport_board",
+      "title": "Airport departures and arrivals board",
+      "description": "Use this when the user asks what departs or lands at an airport: now, from an hour (after) or tomorrow; only delayed or cancelled (status); to or from one city or of one airline («what departs from Heathrow now», «arrivals at Dubai airport», «delays at Frankfurt today»). Airport as a city, name or IATA code (LHR, Heathrow, Dubai); a city with several airports: the answer says which have data. Returns flights with status, delay, terminal, gate, delay and cancellation stats; an empty board says so. One flight: flight_status. Airports of some countries under sanctions are not covered.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "airport": {
+            "type": "string",
+            "description": "Airport or city: name in English or IATA code (LHR, Heathrow, Dubai).",
+            "maxLength": 60
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "dep",
+              "arr"
+            ],
+            "description": "dep — departures (default), arr — arrivals."
+          },
+          "day": {
+            "type": "string",
+            "enum": [
+              "now",
+              "tomorrow"
+            ],
+            "description": "now — the nearest flights from now (default), tomorrow — tomorrow's flights."
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^\\d{1,2}:\\d{2}$",
+            "description": "Only flights from this local time HH:MM (e.g. '18:00'); for tomorrow morning add day=tomorrow. Optional."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "delayed",
+              "cancelled",
+              "boarding",
+              "checkin",
+              "departed",
+              "arrived",
+              "on_time"
+            ],
+            "description": "Only flights in this state: delayed, cancelled, boarding, checkin, departed, arrived, on_time. Optional."
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Only flights to (or from, for arrivals) this city. Optional."
+          },
+          "airline": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Only this airline: IATA code or name (BA, Emirates). Optional."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15,
+            "description": "How many flights (default 10)."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en"
+            ],
+            "description": "Answer language: English."
+          }
+        },
+        "required": [
+          "airport"
+        ]
+      },
+      "annotations": {
+        "title": "Airport departures and arrivals board",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "openai/toolInvocation/invoking": "Checking the airport board…",
+        "openai/toolInvocation/invoked": "Done"
+      }
+    }
+  ],
+  "version": "1.0.3",
+  "icon": "https://getfoxaway.com/assets/brand/mark-foxaway.svg"
+}
