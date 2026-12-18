@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.getfoxaway/foxaway",
+  "title": "FoxAway — cheap flights worldwide",
+  "description": "Cheap flights worldwide: fares by date or month, price calendars, deals and price alerts.",
+  "repository": {
+    "url": "https://github.com/evgertner/getfoxaway-mcp",
+    "source": "github"
+  },
+  "version": "1.0.3",
+  "websiteUrl": "https://getfoxaway.com/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://getfoxaway.com/mcp"
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://getfoxaway.com/assets/brand/mark-foxaway.svg",
+      "mimeType": "image/svg+xml"
+    },
+    {
+      "src": "https://getfoxaway.com/assets/img/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"]
+    }
+  ]
+}
