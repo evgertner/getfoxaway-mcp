@@ -6,5 +6,12 @@
     "name": "FoxAway Ltd"
   },
   "license": "MIT",
-  "privacyPolicyUrl": "https://getfoxaway.com/privacy/"
+  "privacyPolicyUrl": "https://getfoxaway.com/privacy/",
+  "displayName": "FoxAway Trip Planner",
+  "keywords": [
+    "flight calendar",
+    "meeting city",
+    "weekend trips",
+    "daily travel costs"
+  ]
 }
