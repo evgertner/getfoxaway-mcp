@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "getfoxaway-com": {
+      "type": "http",
+      "url": "https://getfoxaway.com/mcp"
+    }
+  }
+}

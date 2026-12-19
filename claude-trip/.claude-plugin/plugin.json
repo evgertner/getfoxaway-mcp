@@ -1,0 +1,9 @@
+{
+  "name": "getfoxaway-trip",
+  "version": "1.0.0",
+  "description": "Compare flexible dates, find a meeting city and estimate daily travel expenses.",
+  "author": {
+    "name": "FoxAway Ltd"
+  },
+  "license": "MIT"
+}
