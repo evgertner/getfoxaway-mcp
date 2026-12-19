@@ -5,5 +5,7 @@
   "author": {
     "name": "FoxAway Ltd"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "privacyPolicyUrl": "https://getfoxaway.com/privacy/",
+  "icon": ".claude-plugin/icon.png"
 }
