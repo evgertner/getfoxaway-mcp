@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "description": "Compare flexible dates, find a meeting city and estimate daily travel expenses."
+  },
+  "name": "getfoxaway-com",
+  "owner": {
+    "name": "FoxAway Ltd"
+  },
+  "plugins": [
+    {
+      "name": "getfoxaway-trip",
+      "source": "./claude-trip",
+      "description": "Compare flexible dates, find a meeting city and estimate daily travel expenses."
+    }
+  ]
+}
